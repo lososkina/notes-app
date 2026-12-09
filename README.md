@@ -104,6 +104,14 @@ cp dist/index.html dist/404.html   # SPA-fallback для Pages
 [.github/workflows/pages.yml](.github/workflows/pages.yml), подробности в
 [DEPLOY.md](DEPLOY.md#82-вариант-фронтенд-на-github-pages-api-и-база-на-сервере).
 
+## Опубликованное приложение
+
+- Фронтенд (GitHub Pages): https://lososkina.github.io/notes-app/
+- Бэкенд и база (Docker Compose, HTTPS): https://notes.89.110.70.208.nip.io
+- Репозиторий: https://github.com/lososkina/notes-app
+
+Демо-аккаунт: `o.osokina@stud.edu.ru` / `notes12345`.
+
 ## Публикация на сервере
 
 Боевая схема — VPS + домен + Caddy с автоматическим HTTPS:

@@ -41,7 +41,8 @@ function readDraft() {
 
 function writeDraft(form) {
   try {
-    if (!form.title.trim() && bodyTextLength(form.body) === 0) {
+    const hasImage = /<img\b/i.test(form.body);
+    if (!form.title.trim() && bodyTextLength(form.body) === 0 && !hasImage) {
       window.localStorage.removeItem(DRAFT_KEY);
     } else {
       window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ form, at: Date.now() }));

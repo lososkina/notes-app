@@ -44,9 +44,11 @@ export function normalizeBodyHtml(html) {
 
   const result = root.innerHTML.trim();
 
-  // пустой редактор может прийти как <br> / <p><br></p> — считаем пустым
+  // пустой редактор может прийти как <br> / <p><br></p> — считаем пустым.
+  // Картинка без текста — это не пустая заметка.
   const textOnly = result.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim();
-  if (!textOnly) return '';
+  const hasImage = Boolean(root.querySelector('img'));
+  if (!textOnly && !hasImage) return '';
   return result;
 }
 

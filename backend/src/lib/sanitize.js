@@ -68,8 +68,11 @@ export function sanitizeHtml(input) {
   // всё, что осталось «сырым» угловым скобкам вне разрешённых тегов, — текст
   s = s.replace(LEFTOVER_LT, '&lt;');
 
-  // пустой редактор присылает <br>/<div><br></div> — нормализуем к пустой строке
-  if (s.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim() === '') return '';
+  // пустой редактор присылает <br>/<div><br></div> — нормализуем к пустой строке.
+  // Картинка без текста — это содержимое, её не выкидываем.
+  const textOnly = s.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim();
+  const hasImage = /<img\b/i.test(s);
+  if (!textOnly && !hasImage) return '';
   return s;
 }
 

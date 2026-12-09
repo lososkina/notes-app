@@ -45,6 +45,7 @@ export function LoginPage({ mode = 'login' }) {
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const from = location.state?.from || '/';
 
@@ -187,18 +188,28 @@ export function LoginPage({ mode = 'login' }) {
               <label className="field__label" htmlFor="password">
                 Пароль
               </label>
-              <input
-                id="password"
-                name="password"
-                className={`field__input${errors.password ? ' field__input--error' : ''}`}
-                type="password"
-                value={values.password}
-                onChange={updateField('password')}
-                placeholder="Минимум 8 символов"
-                autoComplete={isRegister ? 'new-password' : 'current-password'}
-                aria-invalid={Boolean(errors.password)}
-                aria-describedby={errors.password ? 'password-error' : undefined}
-              />
+              <div className="field__password">
+                <input
+                  id="password"
+                  name="password"
+                  className={`field__input${errors.password ? ' field__input--error' : ''}`}
+                  type={showPassword ? 'text' : 'password'}
+                  value={values.password}
+                  onChange={updateField('password')}
+                  placeholder="Минимум 8 символов"
+                  autoComplete={isRegister ? 'new-password' : 'current-password'}
+                  aria-invalid={Boolean(errors.password)}
+                  aria-describedby={errors.password ? 'password-error' : undefined}
+                />
+                <button
+                  type="button"
+                  className="field__reveal"
+                  onClick={() => setShowPassword((value) => !value)}
+                  aria-pressed={showPassword}
+                >
+                  {showPassword ? 'Скрыть' : 'Показать'}
+                </button>
+              </div>
               {errors.password ? (
                 <span className="field__error" id="password-error" role="alert">
                   {errors.password}

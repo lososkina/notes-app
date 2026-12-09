@@ -2,7 +2,7 @@ import { Icon } from './Icon.jsx';
 import { formatNotesCount } from '../utils/format.js';
 
 // Карточка категории: цветной квадрат с папкой, счётчик, дата изменения, 2 последних заголовка.
-export function CategoryCard({ category, meta, lastTitles = [], onOpen }) {
+export function CategoryCard({ category, meta, lastTitles = [], remaining = 0, onOpen, onEdit }) {
   const countLabel = formatNotesCount(category.count ?? 0);
   const metaText = meta ? `${countLabel} · ${meta}` : countLabel;
 
@@ -20,6 +20,34 @@ export function CategoryCard({ category, meta, lastTitles = [], onOpen }) {
           <h3 className="category-card__title">{category.name}</h3>
           <p className="category-card__meta">{metaText}</p>
         </div>
+      </div>
+
+      <div className="category-card__notes">
+        {lastTitles.length ? (
+          <>
+            {lastTitles.map((title) => (
+              <span className="category-card__note" key={title}>
+                {title}
+              </span>
+            ))}
+            {remaining > 0 ? (
+              <span className="category-card__note category-card__note--more">и ещё {remaining}</span>
+            ) : null}
+          </>
+        ) : (
+          <span className="category-card__note category-card__note--empty">Заметок пока нет</span>
+        )}
+      </div>
+
+      <div className="category-card__actions">
+        <button
+          type="button"
+          className="category-card__edit"
+          onClick={onEdit}
+          aria-label={`Изменить категорию «${category.name}»`}
+        >
+          Изменить
+        </button>
         <button
           type="button"
           className="category-card__open"
@@ -28,18 +56,6 @@ export function CategoryCard({ category, meta, lastTitles = [], onOpen }) {
         >
           Открыть
         </button>
-      </div>
-
-      <div className="category-card__notes">
-        {lastTitles.length ? (
-          lastTitles.map((title) => (
-            <span className="category-card__note" key={title}>
-              {title}
-            </span>
-          ))
-        ) : (
-          <span className="category-card__note category-card__note--empty">Заметок пока нет</span>
-        )}
       </div>
     </article>
   );

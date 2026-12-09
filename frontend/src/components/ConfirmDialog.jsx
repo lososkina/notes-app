@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useEscapeKey } from '../hooks/useOnClickOutside.js';
+import { useModalFocus } from '../hooks/useModalFocus.js';
 
 // Диалог подтверждения для необратимых действий (удаление, очистка корзины).
 export function ConfirmDialog({
@@ -14,14 +15,12 @@ export function ConfirmDialog({
   onClose,
 }) {
   const cancelRef = useRef(null);
+  const dialogRef = useRef(null);
+  useModalFocus(dialogRef, cancelRef);
 
   useEscapeKey(() => {
     if (!loading) onClose();
   });
-
-  useEffect(() => {
-    cancelRef.current?.focus();
-  }, []);
 
   return createPortal(
     <div
@@ -36,6 +35,7 @@ export function ConfirmDialog({
         aria-modal="true"
         aria-labelledby="confirm-dialog-title"
         aria-describedby="confirm-dialog-message"
+        ref={dialogRef}
       >
         <h2 className="modal__title" id="confirm-dialog-title">
           {title}

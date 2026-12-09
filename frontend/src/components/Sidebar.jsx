@@ -12,7 +12,7 @@ import logoUrl from '../assets/logo.png';
 export function Sidebar() {
   const { user } = useAuth();
   const { categories, status, reload } = useCategories();
-  const { categoryId, setCategoryId } = useNoteFilter();
+  const { categoryId } = useNoteFilter();
   const { pathname } = useLocation();
 
   const isNotesActive = pathname === '/' && !categoryId;
@@ -30,16 +30,24 @@ export function Sidebar() {
         <Link
           to="/"
           className={`nav-item${isNotesActive ? ' nav-item--active' : ''}`}
-          onClick={() => setCategoryId(null)}
+          aria-current={isNotesActive ? 'page' : undefined}
         >
           <Icon name="note" size={18} />
           <span>Все заметки</span>
         </Link>
-        <Link to="/categories" className={`nav-item${isCategoriesActive ? ' nav-item--active' : ''}`}>
+        <Link
+          to="/categories"
+          className={`nav-item${isCategoriesActive ? ' nav-item--active' : ''}`}
+          aria-current={isCategoriesActive ? 'page' : undefined}
+        >
           <Icon name="folder" size={18} />
           <span>Категории</span>
         </Link>
-        <Link to="/trash" className={`nav-item${isTrashActive ? ' nav-item--active' : ''}`}>
+        <Link
+          to="/trash"
+          className={`nav-item${isTrashActive ? ' nav-item--active' : ''}`}
+          aria-current={isTrashActive ? 'page' : undefined}
+        >
           <Icon name="trash" size={18} />
           <span>Корзина</span>
         </Link>
@@ -73,9 +81,9 @@ export function Sidebar() {
               return (
                 <Link
                   key={category.id}
-                  to="/"
+                  to={{ pathname: '/', search: `?category=${category.id}` }}
                   className={`category-link${isActive ? ' category-link--active' : ''}`}
-                  onClick={() => setCategoryId(category.id)}
+                  aria-current={isActive ? 'page' : undefined}
                 >
                   <span
                     className="dot dot--md"
@@ -95,7 +103,7 @@ export function Sidebar() {
         <Avatar user={user} />
         <span className="sidebar__user-info">
           <span className="sidebar__user-name">{getDisplayName(user)}</span>
-          <span className="sidebar__user-role">Студентка</span>
+          <span className="sidebar__user-role">{user?.email}</span>
         </span>
       </Link>
     </aside>

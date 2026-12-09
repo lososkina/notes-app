@@ -2,18 +2,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api/client.js';
 import { useCategories } from '../context/CategoriesContext.jsx';
-import { useNoteFilter } from '../context/NoteFilterContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { Icon } from '../components/Icon.jsx';
 import { CategorySelect } from '../components/CategorySelect.jsx';
 import { PageHeader } from '../components/PageHeader.jsx';
-import { SearchInput } from '../components/SearchInput.jsx';
 import { ConfirmDialog } from '../components/ConfirmDialog.jsx';
+import { LinkDialog } from '../components/LinkDialog.jsx';
 import { ErrorBanner } from '../components/ErrorBanner.jsx';
 import { ImageDialog } from '../components/ImageDialog.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { Skeleton } from '../components/Skeletons.jsx';
-import { formatDateTime, formatNotesCount } from '../utils/format.js';
+import { formatDateTime } from '../utils/format.js';
 import { bodyTextLength, normalizeBodyHtml } from '../utils/richText.js';
 import {
   NOTE_BODY_MAX,
@@ -26,6 +25,39 @@ import {
 
 const EMPTY_FORM = { title: '', body: '', categoryId: null, tags: [], pinned: false };
 const AUTOSAVE_DELAY = 900;
+const DRAFT_KEY = 'notes.draft.v1';
+
+function readDraft() {
+  try {
+    const raw = window.localStorage.getItem(DRAFT_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    if (!data?.form || typeof data.form.title !== 'string') return null;
+    return { ...EMPTY_FORM, ...data.form, tags: Array.isArray(data.form.tags) ? data.form.tags : [] };
+  } catch {
+    return null;
+  }
+}
+
+function writeDraft(form) {
+  try {
+    if (!form.title.trim() && bodyTextLength(form.body) === 0) {
+      window.localStorage.removeItem(DRAFT_KEY);
+    } else {
+      window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ form, at: Date.now() }));
+    }
+  } catch {
+    /* приватный режим или переполненное хранилище — живём без черновика */
+  }
+}
+
+function clearDraft() {
+  try {
+    window.localStorage.removeItem(DRAFT_KEY);
+  } catch {
+    /* ignore */
+  }
+}
 
 function noteToForm(note) {
   return {
@@ -103,7 +135,6 @@ export function EditorPage() {
   const navigate = useNavigate();
   const toast = useToast();
   const { categories, reload: reloadCategories } = useCategories();
-  const { setQuery } = useNoteFilter();
 
   const [note, setNote] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
@@ -120,9 +151,11 @@ export function EditorPage() {
   const [tagInput, setTagInput] = useState('');
   const [activeFormats, setActiveFormats] = useState({ bold: false, italic: false, underline: false, list: false });
   const [imageDialogOpen, setImageDialogOpen] = useState(false);
+  const [linkDialogOpen, setLinkDialogOpen] = useState(false);
+  const [linkText, setLinkText] = useState('');
+  const [draftRestored, setDraftRestored] = useState(false);
   const savedRangeRef = useRef(null);
-  const [totalNotes, setTotalNotes] = useState(null);
-  const [headerQuery, setHeaderQuery] = useState('');
+  const linkRangeRef = useRef(null);
 
   const formRef = useRef(form);
   const savePromiseRef = useRef(null);
@@ -136,13 +169,17 @@ export function EditorPage() {
   // Загрузка существующей заметки (для /notes/new данных нет).
   useEffect(() => {
     if (isNew) {
+      const draft = readDraft();
+      const nextForm = draft || EMPTY_FORM;
+      formRef.current = nextForm;
       setNote(null);
-      setForm(EMPTY_FORM);
-      setSavedKey(formKey(EMPTY_FORM));
+      setForm(nextForm);
+      setSavedKey(formKey(nextForm));
       setLoadStatus('ready');
       setLoadError(null);
       setNotFound(false);
       setSaveStatus('draft');
+      setDraftRestored(Boolean(draft));
       return undefined;
     }
 
@@ -157,6 +194,7 @@ export function EditorPage() {
       .then((data) => {
         if (!active) return;
         const nextForm = noteToForm(data);
+        formRef.current = nextForm;
         setNote(data);
         setForm(nextForm);
         setSavedKey(formKey(nextForm));
@@ -181,28 +219,16 @@ export function EditorPage() {
     };
   }, [id, isNew, reloadKey]);
 
-  // Счётчик в шапке раздела: общее число неудалённых заметок.
-  useEffect(() => {
-    const controller = new AbortController();
-    api.notes
-      .list({}, { signal: controller.signal })
-      .then((data) => {
-        setTotalNotes(typeof data?.total === 'number' ? data.total : null);
-      })
-      .catch(() => {
-        /* счётчик не критичен для работы редактора */
-      });
-    return () => controller.abort();
-  }, [id, reloadKey]);
-
-  const submitHeaderSearch = () => {
-    setQuery(headerQuery.trim());
-    navigate('/');
-  };
-
   const updateForm = useCallback(
     (field, value) => {
-      setForm((previous) => ({ ...previous, [field]: value }));
+      setForm((previous) => {
+        const next = { ...previous, [field]: value };
+        // Пишем только реальные правки: пустая форма при монтировании не должна
+        // затирать черновик, восстановленный из localStorage.
+        if (isNew) writeDraft(next);
+        return next;
+      });
+      if (isNew) setDraftRestored(false);
       if (!isNew) {
         setSaveStatus((previous) => (previous === 'saving' ? previous : 'dirty'));
       }
@@ -298,6 +324,7 @@ export function EditorPage() {
     try {
       if (isNew) {
         const created = await api.notes.create(buildPayload(formRef.current));
+        clearDraft();
         toast.success('Заметка создана');
         reloadCategories();
         // после создания возвращаемся к списку заметок, а не остаёмся в редакторе
@@ -408,20 +435,49 @@ export function EditorPage() {
   const applyUnderline = () => runCommand('underline');
   const applyList = () => runCommand('insertUnorderedList');
 
-  const askUrl = (promptText) => {
-    const raw = window.prompt(promptText, 'https://');
-    if (!raw) return null;
-    const url = raw.trim();
-    if (!/^https?:\/\//i.test(url)) {
-      toast.error('Адрес должен начинаться с http:// или https://');
-      return null;
+  const applyLink = () => {
+    const editor = bodyRef.current;
+    const selection = document.getSelection();
+    if (editor && selection && selection.rangeCount && editor.contains(selection.anchorNode)) {
+      linkRangeRef.current = selection.getRangeAt(0).cloneRange();
+      setLinkText(selection.toString());
+    } else {
+      linkRangeRef.current = null;
+      setLinkText('');
     }
-    return url;
+    setLinkDialogOpen(true);
   };
 
-  const applyLink = () => {
-    const url = askUrl('Адрес ссылки');
-    if (url) runCommand('createLink', url);
+  const insertLink = (url, text) => {
+    const savedRange = linkRangeRef.current;
+    linkRangeRef.current = null;
+    setLinkDialogOpen(false);
+    // Диалог закрываем до вставки: inert на #root иначе блокирует фокус редактора.
+    setTimeout(() => {
+      const editor = bodyRef.current;
+      if (!editor) return;
+      editor.focus();
+      const selection = document.getSelection();
+      if (selection) {
+        selection.removeAllRanges();
+        if (savedRange) {
+          selection.addRange(savedRange);
+        } else {
+          const range = document.createRange();
+          range.selectNodeContents(editor);
+          range.collapse(false);
+          selection.addRange(range);
+        }
+      }
+      const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
+      if (range) range.deleteContents();
+      const escape = (value) =>
+        value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      const label = text || url;
+      document.execCommand('insertHTML', false, `<a href="${escape(url)}">${escape(label)}</a>`);
+      syncBody();
+      toast.success('Ссылка добавлена');
+    }, 0);
   };
 
   // открытие диалога: запоминаем выделение, чтобы вставить картинку в нужное место
@@ -437,24 +493,30 @@ export function EditorPage() {
   };
 
   const insertImage = (url) => {
-    const editor = bodyRef.current;
-    if (!editor) return;
-    editor.focus();
-    const selection = document.getSelection();
-    if (selection) {
-      selection.removeAllRanges();
-      if (savedRangeRef.current) {
-        selection.addRange(savedRangeRef.current);
-      } else {
-        const range = document.createRange();
-        range.selectNodeContents(editor);
-        range.collapse(false);
-        selection.addRange(range);
-      }
-    }
-    document.execCommand('insertImage', false, url);
-    syncBody();
+    const savedRange = savedRangeRef.current;
     savedRangeRef.current = null;
+    // Сначала закрываем диалог: пока он открыт, #root в inert,
+    // и вставка в contenteditable молча не срабатывает.
+    setImageDialogOpen(false);
+    setTimeout(() => {
+      const editor = bodyRef.current;
+      if (!editor) return;
+      editor.focus();
+      const selection = document.getSelection();
+      if (selection) {
+        selection.removeAllRanges();
+        if (savedRange) {
+          selection.addRange(savedRange);
+        } else {
+          const range = document.createRange();
+          range.selectNodeContents(editor);
+          range.collapse(false);
+          selection.addRange(range);
+        }
+      }
+      document.execCommand('insertImage', false, url);
+      syncBody();
+    }, 0);
   };
 
   // Подсветка кнопок тулбара по текущему выделению.
@@ -471,7 +533,13 @@ export function EditorPage() {
   }, []);
 
   const statusMeta = useMemo(() => {
-    if (isNew) return { tone: 'dirty', text: 'Черновик' };
+    if (isNew) {
+      const hasContent = Boolean(form.title.trim()) || bodyTextLength(form.body) > 0;
+      return {
+        tone: 'dirty',
+        text: draftRestored ? 'Черновик восстановлен' : hasContent ? 'Черновик сохранён' : 'Черновик',
+      };
+    }
     switch (saveStatus) {
       case 'saving':
         return { tone: 'saving', text: 'Сохранение…' };
@@ -482,7 +550,7 @@ export function EditorPage() {
       default:
         return { tone: 'saved', text: 'Сохранено автоматически' };
     }
-  }, [isNew, saveStatus]);
+  }, [draftRestored, form.body, form.title, isNew, saveStatus]);
 
   const breadcrumbs = (
     <nav className="breadcrumbs" aria-label="Хлебные крошки">
@@ -531,21 +599,7 @@ export function EditorPage() {
   return (
     <div className="page">
       <div className="editor-topbar">
-        <PageHeader
-          title="Все заметки"
-          count={totalNotes != null ? formatNotesCount(totalNotes) : null}
-        >
-          <SearchInput
-            id="editor-search"
-            value={headerQuery}
-            onChange={setHeaderQuery}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                event.preventDefault();
-                submitHeaderSearch();
-              }
-            }}
-          />
+        <PageHeader title={isNew ? 'Новая заметка' : 'Заметка'}>
           <button
             type="button"
             className="btn btn--primary page-header__action--hide-mobile"
@@ -577,7 +631,14 @@ export function EditorPage() {
           <div className="editor-head__actions">
             {isNew ? (
               <>
-                <button type="button" className="btn btn--ghost" onClick={() => navigate('/')}>
+                <button
+                  type="button"
+                  className="btn btn--ghost"
+                  onClick={() => {
+                    clearDraft();
+                    navigate('/');
+                  }}
+                >
                   Отмена
                 </button>
                 <button
@@ -757,6 +818,14 @@ export function EditorPage() {
 
       {imageDialogOpen ? (
         <ImageDialog onInsert={insertImage} onClose={() => setImageDialogOpen(false)} />
+      ) : null}
+
+      {linkDialogOpen ? (
+        <LinkDialog
+          initialText={linkText}
+          onInsert={insertLink}
+          onClose={() => setLinkDialogOpen(false)}
+        />
       ) : null}
 
       {deleteOpen ? (

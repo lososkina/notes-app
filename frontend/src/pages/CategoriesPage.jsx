@@ -2,11 +2,13 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api/client.js';
 import { useCategories } from '../context/CategoriesContext.jsx';
+import { useToast } from '../context/ToastContext.jsx';
 import { useNoteFilter } from '../context/NoteFilterContext.jsx';
 import { PageHeader } from '../components/PageHeader.jsx';
 import { Icon } from '../components/Icon.jsx';
 import { CategoryCard } from '../components/CategoryCard.jsx';
 import { CategoryModal } from '../components/CategoryModal.jsx';
+import { ConfirmDialog } from '../components/ConfirmDialog.jsx';
 import { CategoryCardsSkeleton, TagCloudSkeleton } from '../components/Skeletons.jsx';
 import { ErrorBanner } from '../components/ErrorBanner.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
@@ -21,7 +23,8 @@ export function CategoriesPage() {
     error: categoriesError,
     reload: reloadCategories,
   } = useCategories();
-  const { setCategoryId } = useNoteFilter();
+  const { categoryId, setCategoryId } = useNoteFilter();
+  const toast = useToast();
 
   const [notes, setNotes] = useState(null);
   const [notesStatus, setNotesStatus] = useState('loading');
@@ -29,6 +32,9 @@ export function CategoriesPage() {
   const [tags, setTags] = useState([]);
   const [reloadKey, setReloadKey] = useState(0);
   const [modalOpen, setModalOpen] = useState(false);
+  const [editingCategory, setEditingCategory] = useState(null);
+  const [deletingCategory, setDeletingCategory] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -74,19 +80,58 @@ export function CategoriesPage() {
     return map;
   }, [notes]);
 
-  const totalNotes = categories.reduce((sum, category) => sum + (category.count || 0), 0);
   const headerCount =
-    categoriesStatus === 'ready'
-      ? `${formatNotesCount(totalNotes)} в ${categories.length} ${plural(categories.length, 'категории', 'категориях', 'категориях')}`
+    categoriesStatus === 'ready' && notesStatus === 'ready'
+      ? `${formatNotesCount(notes?.length ?? 0)} · ${categories.length} ${plural(categories.length, 'категория', 'категории', 'категорий')}`
       : null;
 
   const openCategory = useCallback(
     (category) => {
-      setCategoryId(category.id);
-      navigate('/');
+      setCategoryId(null);
+      navigate(`/?category=${category.id}`);
     },
     [navigate, setCategoryId],
   );
+
+  const openCreate = () => {
+    setEditingCategory(null);
+    setModalOpen(true);
+  };
+
+  const openEdit = (category) => {
+    setEditingCategory(category);
+    setModalOpen(true);
+  };
+
+  const handleSaved = () => {
+    setModalOpen(false);
+    setEditingCategory(null);
+    reloadCategories();
+    setReloadKey((key) => key + 1);
+  };
+
+  const requestDelete = (category) => {
+    setModalOpen(false);
+    setDeletingCategory(category);
+  };
+
+  const confirmDelete = async () => {
+    if (!deletingCategory) return;
+    setDeleting(true);
+    try {
+      await api.categories.remove(deletingCategory.id);
+      toast.success('Категория удалена');
+      if (categoryId === deletingCategory.id) setCategoryId(null);
+      setDeletingCategory(null);
+      reloadCategories();
+      setReloadKey((key) => key + 1);
+    } catch (error) {
+      toast.error(error.message || 'Не удалось удалить категорию');
+      setDeletingCategory(null);
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const retryAll = () => {
     setReloadKey((key) => key + 1);
@@ -96,7 +141,7 @@ export function CategoriesPage() {
   return (
     <div className="page">
       <PageHeader title="Категории" count={headerCount}>
-        <button type="button" className="btn btn--primary" onClick={() => setModalOpen(true)}>
+        <button type="button" className="btn btn--primary" onClick={openCreate}>
           <Icon name="plus" size={16} strokeWidth={2} />
           Новая категория
         </button>
@@ -130,7 +175,7 @@ export function CategoriesPage() {
             title="Пока нет категорий"
             description="Создайте категории, чтобы разложить заметки по темам — учёба, личное, покупки, идеи."
             actions={
-              <button type="button" className="btn btn--primary" onClick={() => setModalOpen(true)}>
+              <button type="button" className="btn btn--primary" onClick={openCreate}>
                 <Icon name="plus" size={16} strokeWidth={2} />
                 Новая категория
               </button>
@@ -148,7 +193,9 @@ export function CategoriesPage() {
                   category={category}
                   meta={meta}
                   lastTitles={categoryNotes.slice(0, 2).map((note) => note.title)}
+                  remaining={Math.max(0, (category.count || 0) - Math.min(2, categoryNotes.length))}
                   onOpen={() => openCategory(category)}
+                  onEdit={() => openEdit(category)}
                 />
               );
             })}
@@ -172,10 +219,25 @@ export function CategoriesPage() {
 
       {modalOpen ? (
         <CategoryModal
-          onClose={() => setModalOpen(false)}
-          onCreated={() => {
+          category={editingCategory}
+          onClose={() => {
             setModalOpen(false);
-            reloadCategories();
+            setEditingCategory(null);
+          }}
+          onSaved={handleSaved}
+          onDelete={editingCategory ? requestDelete : undefined}
+        />
+      ) : null}
+
+      {deletingCategory ? (
+        <ConfirmDialog
+          title="Удалить категорию?"
+          message={`Заметки категории «${deletingCategory.name}» останутся без категории. Это действие нельзя отменить.`}
+          confirmLabel="Удалить"
+          loading={deleting}
+          onConfirm={confirmDelete}
+          onClose={() => {
+            if (!deleting) setDeletingCategory(null);
           }}
         />
       ) : null}

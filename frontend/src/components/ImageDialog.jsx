@@ -202,7 +202,18 @@ export function ImageDialog({ onClose, onInsert }) {
       ) : null}
 
       {mode === 'file' ? (
-        <div className="image-dialog">
+        <div
+          className="image-dialog"
+          onDragOver={(event) => {
+            event.preventDefault();
+            if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+          }}
+          onDrop={(event) => {
+            event.preventDefault();
+            const candidate = event.dataTransfer?.files?.[0];
+            if (candidate) chooseFile(candidate);
+          }}
+        >
           <p className="image-dialog__step">{MODE_TITLES.file}</p>
           <input
             ref={fileInputRef}
@@ -226,7 +237,7 @@ export function ImageDialog({ onClose, onInsert }) {
               onClick={() => fileInputRef.current?.click()}
             >
               <Icon name="upload" size={22} />
-              <span>Нажмите, чтобы выбрать файл</span>
+              <span>Нажмите или перетащите файл</span>
               <span className="image-dialog__dropzone-hint">PNG, JPEG, WEBP, GIF — до 5 МБ</span>
             </button>
           )}

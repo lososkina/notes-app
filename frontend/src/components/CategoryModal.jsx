@@ -6,11 +6,12 @@ import { Modal } from './Modal.jsx';
 
 const COLORS = ['#4C6FFF', '#22C55E', '#F59E0B', '#8B5CF6', '#F43F5E', '#0EA5E9', '#14B8A6', '#6B7280'];
 
-// Создание категории: название + цвет из палитры макета.
-export function CategoryModal({ onClose, onCreated }) {
+// Создание и редактирование категории: название + цвет из палитры макета.
+export function CategoryModal({ category = null, onClose, onSaved, onDelete }) {
   const toast = useToast();
-  const [name, setName] = useState('');
-  const [color, setColor] = useState(COLORS[0]);
+  const isEdit = Boolean(category);
+  const [name, setName] = useState(category?.name ?? '');
+  const [color, setColor] = useState(category?.color ?? COLORS[0]);
   const [error, setError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -26,9 +27,12 @@ export function CategoryModal({ onClose, onCreated }) {
     setError(null);
 
     try {
-      const created = await api.categories.create({ name: name.trim(), color });
-      toast.success('Категория создана');
-      onCreated(created);
+      const payload = { name: name.trim(), color };
+      const saved = isEdit
+        ? await api.categories.update(category.id, payload)
+        : await api.categories.create(payload);
+      toast.success(isEdit ? 'Категория обновлена' : 'Категория создана');
+      onSaved(saved);
     } catch (requestError) {
       const fieldError =
         requestError.fields?.name ||
@@ -44,7 +48,7 @@ export function CategoryModal({ onClose, onCreated }) {
 
   return (
     <Modal
-      title="Новая категория"
+      title={isEdit ? 'Редактировать категорию' : 'Новая категория'}
       onClose={() => {
         if (!submitting) onClose();
       }}
@@ -55,7 +59,7 @@ export function CategoryModal({ onClose, onCreated }) {
           </button>
           <button type="submit" form="category-form" className="btn btn--primary" disabled={submitting}>
             {submitting ? <span className="spinner" /> : null}
-            Создать
+            {isEdit ? 'Сохранить' : 'Создать'}
           </button>
         </>
       }
@@ -76,7 +80,7 @@ export function CategoryModal({ onClose, onCreated }) {
               if (error) setError(null);
             }}
             placeholder="Например, Учёба"
-            maxLength={40}
+            maxLength={60}
             autoComplete="off"
             aria-invalid={Boolean(error)}
             aria-describedby={error ? 'category-name-error' : undefined}
@@ -107,6 +111,19 @@ export function CategoryModal({ onClose, onCreated }) {
             ))}
           </div>
         </div>
+
+        {isEdit && onDelete ? (
+          <div className="category-modal__danger">
+            <button
+              type="button"
+              className="btn btn--ghost-danger"
+              onClick={() => onDelete(category)}
+              disabled={submitting}
+            >
+              Удалить категорию
+            </button>
+          </div>
+        ) : null}
       </form>
     </Modal>
   );

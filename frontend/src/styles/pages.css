@@ -285,8 +285,9 @@
 .editor-tag__remove {
   display: grid;
   place-items: center;
-  width: 14px;
-  height: 14px;
+  width: 24px;
+  height: 24px;
+  margin: -4px -6px -4px 0;
   color: var(--color-text-secondary);
   border-radius: 50%;
   transition:
@@ -529,6 +530,12 @@
   background: var(--color-accent-soft);
 }
 
+.category-modal__danger {
+  padding-top: 16px;
+  margin-top: 20px;
+  border-top: 1px solid var(--color-border);
+}
+
 /* ---------- Профиль ---------- */
 .profile-card {
   display: flex;
@@ -564,9 +571,54 @@
   color: var(--color-text-secondary);
 }
 
+.profile-section {
+  margin-top: 28px;
+}
+
+.profile-section__title {
+  margin-bottom: 12px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.profile-section__hint {
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.profile-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  padding: 20px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.profile-form__error {
+  grid-column: 1 / -1;
+  margin-top: -4px;
+}
+
+.profile-form__actions {
+  display: flex;
+  grid-column: 1 / -1;
+  justify-content: flex-end;
+}
+
 .profile-actions {
   display: flex;
-  justify-content: flex-end;
+  justify-content: flex-start;
+  margin-top: 16px;
+}
+
+@media (max-width: 640px) {
+  .profile-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* ---------- 404 ---------- */
@@ -611,6 +663,7 @@
 }
 
 .home-section__caption {
+  position: relative;
   align-self: flex-start;
   padding: 2px 0;
   text-align: left;
@@ -621,6 +674,13 @@
 .home-section__caption:hover,
 .home-section__caption--active {
   color: var(--color-accent);
+}
+
+/* Расширяем зону нажатия до 24px, не сдвигая подпись. */
+.home-section__caption::after {
+  content: '';
+  position: absolute;
+  inset: -6px -10px;
 }
 
 /* ---------- Селект категории в редакторе ---------- */

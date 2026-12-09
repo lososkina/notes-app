@@ -1,24 +1,36 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 const NoteFilterContext = createContext(null);
 
 // Общий фильтр главной: категория, поисковая строка и режим «только закреплённые».
+// Источник правды — URL: после F5, «назад» и по прямой ссылке фильтр не теряется.
 export function NoteFilterProvider({ children }) {
-  const [searchParams] = useSearchParams();
-  const [categoryId, setCategoryId] = useState(() => searchParams.get('category') || null);
-  const [query, setQuery] = useState('');
-  const [pinnedOnly, setPinnedOnly] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
 
+  const categoryId = searchParams.get('category') || null;
+  const query = searchParams.get('q') || '';
+  const pinnedOnly = searchParams.get('pinned') === '1';
+
+  const update = useCallback(
+    (patch) => {
+      const next = new URLSearchParams(searchParams);
+      Object.entries(patch).forEach(([key, value]) => {
+        if (value === null || value === undefined || value === '' || value === false) next.delete(key);
+        else next.set(key, value === true ? '1' : String(value));
+      });
+      setSearchParams(next, { replace: true });
+    },
+    [searchParams, setSearchParams],
+  );
+
+  const setCategoryId = useCallback((value) => update({ category: value }), [update]);
+  const setQuery = useCallback((value) => update({ q: value }), [update]);
+  const setPinnedOnly = useCallback((value) => update({ pinned: value }), [update]);
   const reset = useCallback(() => {
-    setCategoryId(null);
-    setQuery('');
-    setPinnedOnly(false);
-  }, []);
-
-  const togglePinnedOnly = useCallback(() => {
-    setPinnedOnly((value) => !value);
-  }, []);
+    setSearchParams(new URLSearchParams(), { replace: true });
+  }, [setSearchParams]);
+  const togglePinnedOnly = useCallback(() => update({ pinned: !pinnedOnly }), [update, pinnedOnly]);
 
   const value = useMemo(
     () => ({
@@ -31,7 +43,7 @@ export function NoteFilterProvider({ children }) {
       togglePinnedOnly,
       reset,
     }),
-    [categoryId, query, pinnedOnly, reset, togglePinnedOnly],
+    [categoryId, pinnedOnly, query, reset, setCategoryId, setPinnedOnly, setQuery, togglePinnedOnly],
   );
 
   return <NoteFilterContext.Provider value={value}>{children}</NoteFilterContext.Provider>;

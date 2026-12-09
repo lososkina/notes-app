@@ -81,13 +81,28 @@ export function HomePage() {
   const others = useMemo(() => items.filter((note) => !note.pinned), [items]);
   const total = notes?.total ?? 0;
   const isFiltering = Boolean(categoryId || debouncedQuery.trim() || pinnedOnly);
+  const activeCategory = categories.find((category) => category.id === categoryId);
+  const title = pinnedOnly
+    ? 'Закреплённые'
+    : debouncedQuery.trim()
+      ? 'Результаты поиска'
+      : activeCategory?.name || 'Все заметки';
 
   const retry = () => setReloadKey((key) => key + 1);
 
   return (
     <div className="page">
-      <PageHeader title="Все заметки" count={status === 'ready' ? formatNotesCount(total) : null}>
-        <SearchInput value={query} onChange={setQuery} />
+      <PageHeader title={title} count={status === 'ready' ? formatNotesCount(total) : null}>
+        <SearchInput
+          value={query}
+          onChange={setQuery}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && query) {
+              event.preventDefault();
+              setQuery('');
+            }
+          }}
+        />
         <button
           type="button"
           className="btn btn--primary page-header__action--hide-mobile"

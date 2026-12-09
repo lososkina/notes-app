@@ -1,27 +1,15 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from './Icon.jsx';
 import { useEscapeKey } from '../hooks/useOnClickOutside.js';
+import { useModalFocus } from '../hooks/useModalFocus.js';
 
 // Базовая модалка: портал в body, блокировка прокрутки, Escape и клик по фону.
 export function Modal({ title, children, footer, onClose, size }) {
   const dialogRef = useRef(null);
+  useModalFocus(dialogRef);
 
   useEscapeKey(onClose);
-
-  useEffect(() => {
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
-    const autofocus =
-      dialogRef.current?.querySelector('[data-autofocus]') ||
-      dialogRef.current?.querySelector('input, textarea, button');
-    if (autofocus) autofocus.focus();
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-    };
-  }, []);
 
   return createPortal(
     <div

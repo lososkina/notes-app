@@ -12,28 +12,29 @@
 
   /* Текст */
   --color-text: #1c1f26;
-  --color-text-secondary: #6b7280;
-  --color-text-tertiary: #9ca3af;
+  --color-text-secondary: #5b6472;
+  --color-text-tertiary: #6b7280;
 
   /* Границы */
   --color-border: #e5e7eb;
   --color-border-strong: #d1d5db;
 
-  /* Акцент */
-  --color-accent: #4c6fff;
-  --color-accent-hover: #3c5ce0;
-  --color-accent-active: #324fc9;
+  /* Акцент: #4C6FFF давал 4.18:1 на белом и 3.71:1 на soft —
+     ниже AA для текста кнопок и ссылок. #3B5BDB — 5.67:1 / 5.04:1. */
+  --color-accent: #3b5bdb;
+  --color-accent-hover: #2f4bc4;
+  --color-accent-active: #263da3;
   --color-accent-soft: #eef1ff;
   --color-accent-soft-hover: #e3e9ff;
   --color-accent-soft-border: #d6ddff;
 
-  /* Статусы */
-  --color-danger: #ef4444;
-  --color-danger-hover: #dc2626;
+  /* Статусы: те же оттенки, но с контрастом AA на белом. */
+  --color-danger: #dc2626;
+  --color-danger-hover: #b91c1c;
   --color-danger-soft: #fef2f2;
   --color-danger-border: #fecaca;
-  --color-success: #22c55e;
-  --color-amber: #f59e0b;
+  --color-success: #15803d;
+  --color-amber: #b45309;
   --color-violet: #8b5cf6;
   --color-rose: #f43f5e;
 

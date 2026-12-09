@@ -18,7 +18,7 @@ export default function App() {
         path="/login"
         element={
           <PublicOnlyRoute>
-            <LoginPage />
+            <LoginPage key="login" />
           </PublicOnlyRoute>
         }
       />
@@ -26,7 +26,7 @@ export default function App() {
         path="/register"
         element={
           <PublicOnlyRoute>
-            <LoginPage mode="register" />
+            <LoginPage key="register" mode="register" />
           </PublicOnlyRoute>
         }
       />

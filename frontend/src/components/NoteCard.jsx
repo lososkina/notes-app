@@ -7,7 +7,7 @@ const FALLBACK_COLOR = '#9CA3AF';
 export function CategoryLabel({ category, rootClass = '', nameClass = '' }) {
   const color = category?.color || FALLBACK_COLOR;
   return (
-    <span className={rootClass} style={{ color }}>
+    <span className={rootClass} style={{ '--category-color': color }}>
       <span className="dot" style={{ background: color }} aria-hidden="true" />
       <span className={nameClass}>{category?.name || 'Без категории'}</span>
     </span>

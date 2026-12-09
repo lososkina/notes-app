@@ -37,7 +37,7 @@ export function validateNoteTitle(value) {
 export function validateCategoryName(value) {
   const name = (value || '').trim();
   if (!name) return 'Введите название категории';
-  if (name.length > 40) return 'Название не длиннее 40 символов';
+  if (name.length > 60) return 'Название не длиннее 60 символов';
   return null;
 }
 

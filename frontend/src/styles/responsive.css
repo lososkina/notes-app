@@ -48,7 +48,8 @@
   }
 
   .app-main {
-    padding: 8px 24px 104px;
+    /* 104px — таб-бар; ещё 56px + 20px — FAB, иначе он закрывает карточки. */
+    padding: 8px 24px 160px;
   }
 
   .page {

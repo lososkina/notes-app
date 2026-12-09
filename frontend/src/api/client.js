@@ -68,20 +68,41 @@ async function request(path, { method = 'GET', body, signal } = {}) {
   if (token) headers.Authorization = `Bearer ${token}`;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
 
+  // Свой таймаут: без него при молчащем сервере скелетоны висят до ошибки браузера.
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, 12000);
+  const abortFromCaller = () => controller.abort();
+  if (signal?.aborted) controller.abort();
+  else signal?.addEventListener('abort', abortFromCaller);
+
   let response;
   try {
     response = await fetch(`${API_BASE}${path}`, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal,
+      signal: controller.signal,
     });
   } catch (error) {
+    if (signal?.aborted) throw error;
+    if (timedOut) {
+      throw new ApiError(0, {
+        code: 'TIMEOUT',
+        message: 'Сервер не ответил за 12 секунд. Проверьте подключение и попробуйте снова.',
+      });
+    }
     if (error.name === 'AbortError') throw error;
     throw new ApiError(0, {
       code: 'NETWORK',
       message: 'Сервер недоступен. Проверьте подключение и попробуйте снова.',
     });
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', abortFromCaller);
   }
 
   if (response.status === 204) return null;
@@ -111,6 +132,8 @@ export const api = {
     register: (name, email, password) =>
       request('/auth/register', { method: 'POST', body: { name, email, password } }),
     me: (options) => request('/auth/me', options),
+    changePassword: (currentPassword, newPassword) =>
+      request('/auth/password', { method: 'POST', body: { currentPassword, newPassword } }),
   },
 
   categories: {

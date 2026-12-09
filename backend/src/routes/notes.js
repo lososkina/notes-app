@@ -5,6 +5,7 @@ import { prisma } from '../prisma.js';
 import { validate, validateId } from '../lib/validate.js';
 import { serializeNote, noteInclude } from '../lib/serialize.js';
 import { normalizeTags } from '../lib/tags.js';
+import { findNoteIdsByQuery } from '../lib/search.js';
 import { notFound, validationError } from '../errors.js';
 
 const titleSchema = z
@@ -89,10 +90,12 @@ router.get('/', async (req, res) => {
   if (query.categoryId) where.categoryId = query.categoryId;
   if (query.pinned !== undefined) where.pinned = query.pinned;
   if (query.q) {
-    where.OR = [
-      { title: { contains: query.q, mode: 'insensitive' } },
-      { body: { contains: query.q, mode: 'insensitive' } },
-    ];
+    const ids = await findNoteIdsByQuery(req.user.id, query.q, { trash: query.trash === true });
+    if (!ids.length) {
+      res.json({ items: [], total: 0 });
+      return;
+    }
+    where.id = { in: ids };
   }
 
   const items = await prisma.note.findMany({

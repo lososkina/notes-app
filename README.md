@@ -74,6 +74,7 @@ cd frontend && npm run build                      # сборка клиента
 |---|---|
 | POST `/api/auth/register`, `/api/auth/login` | регистрация и вход, возвращают JWT |
 | GET `/api/auth/me` | текущий пользователь |
+| POST `/api/auth/password` | смена пароля (нужен токен, текущий и новый пароль) |
 | GET/POST `/api/notes`, PATCH/DELETE `/api/notes/:id` | список и CRUD заметок |
 | POST `/api/notes/:id/restore`, DELETE `/api/notes/:id/hard` | корзина |
 | GET `/api/categories`, GET `/api/tags` | категории и теги со счётчиками |

@@ -7,7 +7,7 @@ import { prisma } from '../prisma.js';
 import { validate } from '../lib/validate.js';
 import { serializeUser } from '../lib/serialize.js';
 import { requireAuth } from '../middleware/auth.js';
-import { conflict, unauthorized } from '../errors.js';
+import { conflict, unauthorized, validationError } from '../errors.js';
 
 const registerSchema = z.object({
   email: z
@@ -24,6 +24,14 @@ const registerSchema = z.object({
     .trim()
     .min(2, 'Имя должно быть не короче 2 символов')
     .max(80, 'Имя должно быть не длиннее 80 символов'),
+});
+
+const changePasswordSchema = z.object({
+  currentPassword: z.string({ required_error: 'Текущий пароль обязателен' }).min(1, 'Введите текущий пароль'),
+  newPassword: z
+    .string({ required_error: 'Новый пароль обязателен' })
+    .min(8, 'Новый пароль должен быть не короче 8 символов')
+    .max(72, 'Пароль должен быть не длиннее 72 символов'),
 });
 
 const loginSchema = z.object({
@@ -74,6 +82,25 @@ router.post('/login', async (req, res) => {
 // GET /api/auth/me
 router.get('/me', requireAuth, (req, res) => {
   res.json({ user: serializeUser(req.user) });
+});
+
+// POST /api/auth/password — смена пароля из профиля.
+router.post('/password', requireAuth, async (req, res) => {
+  const { currentPassword, newPassword } = validate(changePasswordSchema, req.body ?? {});
+  const user = await prisma.user.findUnique({ where: { id: req.user.id } });
+  if (!user) throw unauthorized('Пользователь не найден');
+
+  const matches = await bcrypt.compare(currentPassword, user.password);
+  if (!matches) {
+    throw validationError('Проверьте текущий пароль', { currentPassword: 'Текущий пароль неверен' });
+  }
+  if (currentPassword === newPassword) {
+    throw validationError('Новый пароль совпадает с текущим', { newPassword: 'Придумайте другой пароль' });
+  }
+
+  const passwordHash = await bcrypt.hash(newPassword, 10);
+  await prisma.user.update({ where: { id: user.id }, data: { password: passwordHash } });
+  res.status(204).end();
 });
 
 export default router;

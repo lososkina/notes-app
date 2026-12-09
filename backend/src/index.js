@@ -4,6 +4,8 @@ import https from 'node:https';
 import { config } from './config.js';
 import { createApp } from './app.js';
 import { prisma } from './prisma.js';
+import { ensureSearchIndex } from './lib/search.js';
+import { startTrashCleanup } from './lib/trash.js';
 
 const app = createApp();
 
@@ -14,6 +16,10 @@ try {
   console.error('[notes-api] проверьте DATABASE_URL в server/.env и что поднята notes-db (docker compose up -d db)');
   process.exit(1);
 }
+
+// Индекс поиска и фоновая чистка корзины: обе задачи не должны мешать старту.
+await ensureSearchIndex();
+startTrashCleanup();
 
 // HTTPS, если смонтированы сертификаты Let's Encrypt (TLS_CERT и TLS_KEY),
 // иначе обычный HTTP — так работает локальная разработка.

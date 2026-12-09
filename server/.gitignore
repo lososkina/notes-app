@@ -1,0 +1,6 @@
+node_modules/
+.npm-cache/
+.prisma-cache/
+.env
+*.log
+uploads/

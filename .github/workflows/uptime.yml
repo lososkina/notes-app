@@ -1,0 +1,29 @@
+# Ежедневная проверка опубликованного сайта.
+# Настраивается один раз: в Settings → Secrets and variables → Actions → Variables
+# добавьте переменную SITE_URL (например, https://notes.example.ru).
+# Если проверка падает, GitHub пришлёт письмо на почту аккаунта.
+name: uptime
+
+on:
+  schedule:
+    - cron: "0 6 * * *"   # каждый день в 06:00 UTC
+  workflow_dispatch:       # и вручную кнопкой Run workflow
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Проверить домен, HTTPS, сертификат и API
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          if [ -z "$SITE_URL" ]; then
+            echo "Не задана переменная SITE_URL в Settings → Variables"
+            exit 1
+          fi
+          TARGET="${SITE_URL#https://}"
+          TARGET="${TARGET#http://}"
+          TARGET="${TARGET%/}"
+          bash scripts/check-domain.sh "$TARGET"

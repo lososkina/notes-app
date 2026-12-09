@@ -1,0 +1,70 @@
+# Сборка клиента и публикация на GitHub Pages.
+# API и база остаются на своём сервере: адрес API передаётся в VITE_API_URL.
+#
+# Настройка один раз: Settings → Secrets and variables → Actions → Variables
+#   API_URL    = https://api.example.ru/api   (обязательно, HTTPS)
+#   PAGES_BASE = /notes-app/                  (необязательно; по умолчанию /<имя-репозитория>/)
+#                 при своём домене на Pages укажите "/"
+name: pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - name: Проверить, что адрес API задан
+        run: |
+          if [ -z "${{ vars.API_URL }}" ]; then
+            echo "Не задана переменная API_URL (Settings → Variables). Пример: https://api.example.ru/api"
+            exit 1
+          fi
+
+      - name: Собрать клиент
+        working-directory: client
+        env:
+          VITE_API_URL: ${{ vars.API_URL }}
+        run: |
+          BASE="${{ vars.PAGES_BASE }}"
+          if [ -z "$BASE" ]; then BASE="/${GITHUB_REPOSITORY#*/}/"; fi
+          echo "base=$BASE"
+          npm ci
+          VITE_BASE="$BASE" npm run build
+          # GitHub Pages не умеет SPA-роутинг: запасная страница 404 = тот же index.html,
+          # поэтому прямые ссылки вида /notes/new открываются, а не дают 404
+          cp dist/index.html dist/404.html
+          ls dist
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: client/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,8 @@
+/* Точка входа стилей: токены → база → каркас → UI → карточки → страницы → адаптив */
+@import './tokens.css';
+@import './base.css';
+@import './layout.css';
+@import './ui.css';
+@import './cards.css';
+@import './pages.css';
+@import './responsive.css';

@@ -1,0 +1,24 @@
+# Боевая конфигурация Caddy: HTTPS выдаётся и продлевается автоматически.
+# Домен подставляется из .env (DOMAIN), наружу открыты только 80/443.
+#
+# Чтобы получать письма о продлении сертификата, раскомментируйте глобальный блок
+# и задайте ACME_EMAIL в .env:
+#
+# {
+#     email {$ACME_EMAIL}
+# }
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	# всё приложение (SPA + API) отдаёт контейнер web, внутри него nginx проксирует /api на api:4000
+	reverse_proxy web:80
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+}

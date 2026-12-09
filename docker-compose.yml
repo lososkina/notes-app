@@ -1,0 +1,53 @@
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: notes-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: notes
+      POSTGRES_PASSWORD: notes_secret
+      POSTGRES_DB: notes
+    volumes:
+      - notes-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U notes -d notes"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    # для локального запуска на хосте проброшен порт 55432 (5432 занят другим Postgres)
+    ports:
+      - "55432:5432"
+
+  api:
+    build: ./server
+    container_name: notes-api
+    restart: unless-stopped
+    volumes:
+      # картинки из редактора переживают перезапуск контейнера
+      - notes-uploads:/app/uploads
+    environment:
+      DATABASE_URL: postgresql://notes:notes_secret@db:5432/notes?schema=public
+      # локальная разработка: секрет из .env, если он там есть, иначе значение по умолчанию
+      JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-me}
+      PORT: 4000
+      NODE_ENV: production
+      # в dev-стеке демо-данные заполняются при старте; боевой стек — docker-compose.prod.yml
+      SEED_ON_START: "1"
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "4000:4000"
+
+  web:
+    build: ./client
+    container_name: notes-web
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "8080:80"
+
+volumes:
+  notes-db-data:
+  notes-uploads:

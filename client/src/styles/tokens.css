@@ -1,0 +1,70 @@
+/* ============================================================
+   Дизайн-токены «Заметки» (по mockup_spec.md)
+   ============================================================ */
+:root {
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
+
+  /* Поверхности */
+  --color-bg: #f5f6f8;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f3f4f6;
+
+  /* Текст */
+  --color-text: #1c1f26;
+  --color-text-secondary: #6b7280;
+  --color-text-tertiary: #9ca3af;
+
+  /* Границы */
+  --color-border: #e5e7eb;
+  --color-border-strong: #d1d5db;
+
+  /* Акцент */
+  --color-accent: #4c6fff;
+  --color-accent-hover: #3c5ce0;
+  --color-accent-active: #324fc9;
+  --color-accent-soft: #eef1ff;
+  --color-accent-soft-hover: #e3e9ff;
+  --color-accent-soft-border: #d6ddff;
+
+  /* Статусы */
+  --color-danger: #ef4444;
+  --color-danger-hover: #dc2626;
+  --color-danger-soft: #fef2f2;
+  --color-danger-border: #fecaca;
+  --color-success: #22c55e;
+  --color-amber: #f59e0b;
+  --color-violet: #8b5cf6;
+  --color-rose: #f43f5e;
+
+  /* Радиусы */
+  --radius-card: 12px;
+  --radius-control: 10px;
+  --radius-pill: 999px;
+  --radius-modal: 16px;
+
+  /* Тени */
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.06);
+  --shadow-raised: 0 4px 12px rgba(16, 24, 40, 0.08);
+  --shadow-modal: 0 20px 44px rgba(16, 24, 40, 0.18);
+  --shadow-pop: 0 8px 24px rgba(16, 24, 40, 0.12);
+  --shadow-fab: 0 8px 20px rgba(76, 111, 255, 0.35);
+
+  /* Сетка */
+  --sidebar-width: 240px;
+  --content-padding: 32px;
+  --tabbar-height: 64px;
+
+  /* Анимация */
+  --transition: 150ms ease;
+  --transition-slow: 220ms ease;
+}
+
+/* Начертания Inter: у переменного файла вес задаётся диапазоном */
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/InterVariable.woff2') format('woff2-variations');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}

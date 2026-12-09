@@ -1,0 +1,403 @@
+/* ============================================================
+   Адаптив
+   ============================================================ */
+
+/* Планшеты: сетка карточек в две колонки */
+@media (max-width: 1180px) {
+  .notes-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .auth-layout {
+    grid-template-columns: minmax(0, 1fr) 400px;
+    gap: 56px;
+  }
+}
+
+/* Узкие планшеты: экран входа в одну колонку */
+@media (max-width: 1023px) {
+  .auth-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+    max-width: 460px;
+  }
+
+  .auth-showcase {
+    display: none;
+  }
+
+  .auth-heading {
+    max-width: none;
+    font-size: 30px;
+  }
+
+  .auth-subtitle {
+    margin-top: 16px;
+    font-size: 15px;
+  }
+
+  .auth-brand {
+    margin-bottom: 28px;
+  }
+}
+
+/* Мобильная версия */
+@media (max-width: 767px) {
+  .sidebar {
+    display: none;
+  }
+
+  .app-main {
+    padding: 8px 24px 104px;
+  }
+
+  .page {
+    gap: 20px;
+    max-width: none;
+  }
+
+  /* Мобильная шапка */
+  .mobile-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+    padding: 0 24px;
+    background: var(--color-bg);
+  }
+
+  .mobile-header__title {
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  /* Нижняя панель навигации */
+  .mobile-tabbar {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 30;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    height: calc(var(--tabbar-height) + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--color-surface);
+    border-top: 1px solid var(--color-border);
+  }
+
+  .mobile-tabbar__item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding-top: 6px;
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--color-text-secondary);
+  }
+
+  .mobile-tabbar__item--active {
+    color: var(--color-accent);
+  }
+
+  /* FAB */
+  .fab {
+    position: fixed;
+    right: 24px;
+    bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + 20px);
+    z-index: 40;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    color: #fff;
+    background: var(--color-accent);
+    border-radius: 50%;
+    box-shadow: var(--shadow-fab);
+    transition:
+      background var(--transition),
+      transform var(--transition);
+  }
+
+  .fab:hover {
+    background: var(--color-accent-hover);
+  }
+
+  .fab:active {
+    transform: scale(0.96);
+  }
+
+  /* Заголовки страниц: название живёт в мобильной шапке */
+  .page-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+
+  .page-header__titles {
+    display: none;
+  }
+
+  .page-header__actions {
+    width: 100%;
+  }
+
+  .page-header__actions .search {
+    flex: 1;
+    width: 100%;
+  }
+
+  .page-header__actions > .btn {
+    width: 100%;
+  }
+
+  .page-header__action--hide-mobile {
+    display: none;
+  }
+
+  /* Сетки в столбец */
+  .notes-grid,
+  .pinned-grid,
+  .categories-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  /* Чипы фильтров — горизонтальная прокрутка от края до края */
+  .chips {
+    flex-wrap: nowrap;
+    padding: 2px 24px;
+    margin: 0 -24px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Карточка заметки на мобильном */
+  .note-card {
+    min-height: 0;
+    padding: 16px;
+  }
+
+  .note-card__head {
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .note-card__date--short {
+    display: block;
+  }
+
+  .note-card__bottom {
+    display: none;
+  }
+
+  .note-card__preview {
+    min-height: 0;
+    margin-top: 4px;
+    -webkit-line-clamp: 1;
+  }
+
+  .note-card__pin {
+    top: 12px;
+    right: 12px;
+  }
+
+  .pinned-card {
+    min-height: 0;
+  }
+
+  .pinned-card__date {
+    display: none;
+  }
+
+  .home-section--others .section-caption {
+    display: none;
+  }
+
+  /* Редактор */
+  .editor-topbar {
+    display: none;
+  }
+
+  .editor-card {
+    padding: 20px;
+  }
+
+  .editor-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .editor-title-input {
+    font-size: 22px;
+  }
+
+  .editor-head__actions {
+    margin-left: 0;
+  }
+
+  .editor-head__actions .btn {
+    flex: 1;
+  }
+
+  .editor-meta {
+    gap: 10px;
+  }
+
+  .editor-date {
+    order: 3;
+  }
+
+  .editor-status {
+    order: 4;
+    margin-left: 0;
+  }
+
+  .editor-select .select__trigger {
+    max-width: 100%;
+  }
+
+  .editor-body {
+    min-height: 300px;
+  }
+
+  .editor-toolbar {
+    gap: 6px;
+  }
+
+  /* Категории */
+  .category-card {
+    padding: 16px;
+  }
+
+  .category-card__meta,
+  .category-card__open {
+    font-size: 12px;
+  }
+
+  .category-card__notes {
+    padding-left: 0;
+    margin-top: 12px;
+  }
+
+  .tags-section {
+    margin-top: 16px;
+  }
+
+  /* Корзина */
+  .list-row {
+    flex-wrap: wrap;
+    padding: 16px;
+  }
+
+  .list-row__aside {
+    width: 100%;
+    padding-top: 12px;
+    margin-left: 0;
+    border-top: 1px solid var(--color-border);
+  }
+
+  .list-row__meta {
+    flex: 1;
+  }
+
+  /* Профиль */
+  .profile-card {
+    flex-wrap: wrap;
+    padding: 20px;
+  }
+
+  .profile-actions .btn {
+    width: 100%;
+  }
+
+  /* Тосты над нижней панелью */
+  .toast-viewport {
+    right: 16px;
+    bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + 12px);
+    left: 16px;
+    max-width: none;
+  }
+
+  /* Модальные окна */
+  .modal {
+    padding: 20px;
+  }
+
+  .modal__footer {
+    flex-direction: column-reverse;
+  }
+
+  .modal__footer .btn {
+    width: 100%;
+  }
+
+  /* Вход */
+  .auth-page {
+    align-items: flex-start;
+    padding: 32px 16px;
+  }
+
+  .auth-layout {
+    gap: 28px;
+  }
+
+  .auth-heading {
+    font-size: 26px;
+  }
+
+  .auth-subtitle {
+    font-size: 14px;
+  }
+
+  .auth-card {
+    padding: 24px;
+  }
+
+  .auth-brand {
+    margin-bottom: 24px;
+  }
+}
+
+/* Очень узкие экраны */
+@media (max-width: 379px) {
+  .app-main {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .mobile-header {
+    padding: 0 16px;
+  }
+
+  .chips {
+    padding: 2px 16px;
+    margin: 0 -16px;
+  }
+
+  .note-card,
+  .pinned-card {
+    padding: 14px;
+  }
+
+  .editor-card {
+    padding: 16px;
+  }
+
+  .auth-page {
+    padding: 24px 12px;
+  }
+}

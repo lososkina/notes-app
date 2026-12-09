@@ -13,7 +13,7 @@
 
 - **frontend** — React 18, Vite 5, React Router 6, свои CSS-переменные (без UI-библиотек)
 - **backend** — Node.js 24, Express 5, Prisma 6, PostgreSQL 17, JWT, zod
-- **инфраструктура** — Docker Compose, nginx (статика), Caddy (HTTPS), GitHub Actions
+- **инфраструктура** — Docker Compose, HTTPS в Node (certbot для сертификатов), GitHub Actions
 
 ## Структура
 
@@ -24,10 +24,9 @@
 │   ├── src/            маршруты, middleware, утилиты
 │   └── test/           api-check.sh — 127 проверок
 ├── frontend/           React + Vite, 8 маршрутов, адаптив
-├── caddy/              Caddyfile (HTTPS и проксирование)
 ├── scripts/            check-domain.sh — проверка опубликованного сайта
 ├── .github/workflows/  pages.yml (GitHub Pages), uptime.yml (мониторинг)
-├── docker-compose.yml  db + api + web + caddy
+├── docker-compose.yml  db + api (HTTPS терминирует сам Node)
 ├── .env.example        шаблон переменных окружения
 └── README.md
 ```
@@ -37,9 +36,10 @@
 Полный стек в Docker (как на сервере):
 
 ```bash
-cp .env.example .env      # DOMAIN, POSTGRES_PASSWORD, JWT_SECRET, SEED_ON_START=1
+cp .env.example .env      # POSTGRES_PASSWORD, JWT_SECRET, SEED_ON_START=1, API_PORT=4000, TLS_CERT/TLS_KEY пустые
 docker compose up -d --build
-# приложение: http://localhost:8080  (при DOMAIN=localhost — https://localhost)
+# API: http://localhost:4000/api/health
+# фронтенд отдаёт GitHub Pages, локально — npm run dev в каталоге frontend
 ```
 
 Разработка:
@@ -88,9 +88,32 @@ cd frontend && npm run build                      # сборка клиента
 из переменной `API_URL` и выкладывает статику; `404.html` дублирует `index.html`, чтобы прямые
 ссылки открывались. Переменные репозитория: `API_URL`, `PAGES_BASE`, `SITE_URL`.
 
-**Сервер** — `cp .env.example .env`, заполнить секреты и `DOMAIN`, затем
-`docker compose up -d --build`. Caddy выпускает сертификат Let's Encrypt автоматически.
-После первого запуска выставить `SEED_ON_START=0`. Подробности по домену, HTTPS, бэкапам
-и обновлению — в комментариях `.env.example` и в `scripts/check-domain.sh`.
+**Сервер** — два сервиса, HTTPS терминирует сам API (как в FinTrack):
+
+```bash
+# 1. сертификат Let's Encrypt (порт 80 должен быть свободен)
+certbot certonly --standalone -d notes.example.ru --agree-tos --register-unsafely-without-email
+
+# 2. переменные и запуск
+cp .env.example .env    # POSTGRES_PASSWORD, JWT_SECRET, CORS_ORIGIN,
+                        # TLS_CERT/TLS_KEY = /etc/letsencrypt/live/<домен>/*.pem,
+                        # CERTS_DIR=/etc/letsencrypt, API_PORT=443
+docker compose up -d --build
+docker compose logs -f api     # ждём "слушает https://..."
+
+# 3. после первого запуска
+sed -i 's/^SEED_ON_START=1/SEED_ON_START=0/' .env && docker compose up -d api
+```
+
+Продление сертификата — штатный `certbot.timer`; после продления контейнер перезапускается хуком
+`/etc/letsencrypt/renewal-hooks/deploy/restart-notes-api.sh`:
+
+```bash
+#!/bin/sh
+docker restart notes-api-1
+```
+
+Проверка опубликованного сайта — `scripts/check-domain.sh <домен>` (DNS, HTTPS, срок сертификата,
+редирект, `/api/health`). Обновление — `git pull && docker compose up -d --build`.
 
 Переменные `.env` не коммитятся: в репозитории только `.env.example`.

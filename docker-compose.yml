@@ -1,8 +1,9 @@
 name: notes
 
-# Стек приложения «Заметки»: PostgreSQL, Express API, nginx со сборкой и Caddy с HTTPS.
-# Один и тот же файл используется и на сервере, и локально: локально достаточно
-# поднять только db и запустить backend/frontend в режиме разработки (см. README.md).
+# Стек приложения «Заметки»: PostgreSQL и Express API.
+# Фронтенд публикуется на GitHub Pages, поэтому веб-сервера и TLS-прокси на сервере нет:
+# HTTPS терминирует сам Node (TLS_CERT и TLS_KEY из .env), сертификаты выдаёт certbot.
+# Локально поднимается только db, а backend и frontend запускаются в режиме разработки.
 
 services:
   db:
@@ -33,47 +34,28 @@ services:
       NODE_ENV: production
       # 1 — заполнить демо-данными при старте (нужно только при первом развёртывании)
       SEED_ON_START: ${SEED_ON_START:-0}
-      # фронтенд может жить на GitHub Pages — тогда здесь его origin
+      # фронтенд живёт на GitHub Pages — здесь его origin
       CORS_ORIGIN: ${CORS_ORIGIN:-}
+      # если оба пути заданы и смонтированы, API поднимает HTTPS
+      TLS_CERT: ${TLS_CERT:-}
+      TLS_KEY: ${TLS_KEY:-}
     volumes:
       - notes-uploads:/app/uploads
+      # сертификаты Let's Encrypt с хоста
+      - ${CERTS_DIR:-./certs}:/etc/letsencrypt:ro
     depends_on:
       db:
         condition: service_healthy
-    # для локальной разработки, наружу не публикуется
+    # на сервере 443 (HTTPS), локально 4000 (HTTP)
     ports:
-      - "127.0.0.1:${API_PORT:-4000}:4000"
+      - "${API_PORT:-443}:4000"
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:4000/api/health || exit 1"]
+      test: ["CMD", "node", "healthcheck.mjs"]
       interval: 10s
       timeout: 5s
       retries: 6
       start_period: 20s
 
-  web:
-    build: ./frontend
-    restart: unless-stopped
-    depends_on:
-      - api
-
-  caddy:
-    image: caddy:2-alpine
-    restart: unless-stopped
-    environment:
-      DOMAIN: ${DOMAIN:?Задайте DOMAIN в .env}
-    ports:
-      - "${HTTP_PORT:-80}:80"
-      - "${HTTPS_PORT:-443}:443"
-      - "${HTTPS_PORT:-443}:443/udp"
-    volumes:
-      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy-data:/data
-      - caddy-config:/config
-    depends_on:
-      - web
-
 volumes:
   notes-db-data:
   notes-uploads:
-  caddy-data:
-  caddy-config:

@@ -18,6 +18,10 @@ if (existsSync(envPath)) {
 
 export const config = {
   port: Number(process.env.PORT ?? 4000),
+  // HTTPS включается, если заданы оба пути: TLS терминирует сам Node,
+  // отдельный веб-сервер на сервере не нужен (как у FinTrack)
+  tlsCert: process.env.TLS_CERT ?? '',
+  tlsKey: process.env.TLS_KEY ?? '',
   // каталог для картинок из редактора; в docker это том notes-uploads
   uploadDir: process.env.UPLOAD_DIR ?? path.join(serverRoot, 'uploads'),
   jwtSecret: process.env.JWT_SECRET ?? 'notes-dev-jwt-secret',

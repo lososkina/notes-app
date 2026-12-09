@@ -1,3 +1,6 @@
+import { existsSync, readFileSync } from 'node:fs';
+import http from 'node:http';
+import https from 'node:https';
 import { config } from './config.js';
 import { createApp } from './app.js';
 import { prisma } from './prisma.js';
@@ -12,8 +15,21 @@ try {
   process.exit(1);
 }
 
-const server = app.listen(config.port, () => {
-  console.log(`[notes-api] слушает http://localhost:${config.port}/api (${config.nodeEnv})`);
+// HTTPS, если смонтированы сертификаты Let's Encrypt (TLS_CERT и TLS_KEY),
+// иначе обычный HTTP — так работает локальная разработка.
+let server;
+let protocol = 'http';
+if (config.tlsCert && config.tlsKey && existsSync(config.tlsCert) && existsSync(config.tlsKey)) {
+  server = https.createServer(
+    { cert: readFileSync(config.tlsCert), key: readFileSync(config.tlsKey) },
+    app,
+  );
+  protocol = 'https';
+} else {
+  server = http.createServer(app);
+}
+server.listen(config.port, () => {
+  console.log(`[notes-api] слушает ${protocol}://localhost:${config.port}/api (${config.nodeEnv})`);
 });
 
 function shutdown(signal) {

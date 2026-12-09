@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { Icon } from '../components/Icon.jsx';
 import { ErrorBanner } from '../components/ErrorBanner.jsx';
 import { validateEmail, validateName, validatePassword } from '../utils/validation.js';
+import logoUrl from '../assets/logo.png';
 
 const SHOWCASE_CARDS = [
   {
@@ -99,7 +100,7 @@ export function LoginPage({ mode = 'login' }) {
       <div className="auth-layout">
         <div className="auth-intro">
           <div className="auth-brand">
-            <img className="brand-logo" src="/logo.png" alt="" width="32" height="32" />
+            <img className="brand-logo" src={logoUrl} alt="" width="32" height="32" />
             <span className="brand-name">Заметки</span>
           </div>
 

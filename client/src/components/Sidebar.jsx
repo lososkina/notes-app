@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useCategories } from '../context/CategoriesContext.jsx';
 import { useNoteFilter } from '../context/NoteFilterContext.jsx';
 import { getDisplayName } from '../utils/format.js';
+import logoUrl from '../assets/logo.png';
 
 // Сайдбар 240px: логотип, навигация, категории со счётчиками, карточка пользователя.
 export function Sidebar() {
@@ -21,7 +22,7 @@ export function Sidebar() {
   return (
     <aside className="sidebar">
       <Link to="/" className="sidebar__brand" aria-label="Заметки — на главную">
-        <img className="brand-logo" src="/logo.png" alt="" width="32" height="32" />
+        <img className="brand-logo" src={logoUrl} alt="" width="32" height="32" />
         <span className="brand-name">Заметки</span>
       </Link>
 

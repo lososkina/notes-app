@@ -5,5 +5,7 @@ build/
 .env.local
 *.log
 .DS_Store
-server/prisma/*.db
-server/prisma/migrations/*_dev/
+backend/prisma/*.db
+backend/uploads/
+backend/.npm-cache/
+backend/.prisma-cache/

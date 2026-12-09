@@ -1,53 +1,79 @@
+name: notes
+
+# Стек приложения «Заметки»: PostgreSQL, Express API, nginx со сборкой и Caddy с HTTPS.
+# Один и тот же файл используется и на сервере, и локально: локально достаточно
+# поднять только db и запустить backend/frontend в режиме разработки (см. README.md).
+
 services:
   db:
     image: postgres:17-alpine
-    container_name: notes-db
     restart: unless-stopped
     environment:
       POSTGRES_USER: notes
-      POSTGRES_PASSWORD: notes_secret
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Задайте POSTGRES_PASSWORD в .env}
       POSTGRES_DB: notes
     volumes:
       - notes-db-data:/var/lib/postgresql/data
+    # порт нужен только для локальной разработки и слушает только localhost
+    ports:
+      - "127.0.0.1:${DB_PORT:-55432}:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U notes -d notes"]
       interval: 5s
       timeout: 5s
       retries: 10
-    # для локального запуска на хосте проброшен порт 55432 (5432 занят другим Postgres)
-    ports:
-      - "55432:5432"
 
   api:
-    build: ./server
-    container_name: notes-api
+    build: ./backend
     restart: unless-stopped
-    volumes:
-      # картинки из редактора переживают перезапуск контейнера
-      - notes-uploads:/app/uploads
     environment:
-      DATABASE_URL: postgresql://notes:notes_secret@db:5432/notes?schema=public
-      # локальная разработка: секрет из .env, если он там есть, иначе значение по умолчанию
-      JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-me}
+      DATABASE_URL: postgresql://notes:${POSTGRES_PASSWORD}@db:5432/notes?schema=public
+      JWT_SECRET: ${JWT_SECRET:?Задайте JWT_SECRET в .env}
       PORT: 4000
       NODE_ENV: production
-      # в dev-стеке демо-данные заполняются при старте; боевой стек — docker-compose.prod.yml
-      SEED_ON_START: "1"
+      # 1 — заполнить демо-данными при старте (нужно только при первом развёртывании)
+      SEED_ON_START: ${SEED_ON_START:-0}
+      # фронтенд может жить на GitHub Pages — тогда здесь его origin
+      CORS_ORIGIN: ${CORS_ORIGIN:-}
+    volumes:
+      - notes-uploads:/app/uploads
     depends_on:
       db:
         condition: service_healthy
+    # для локальной разработки, наружу не публикуется
     ports:
-      - "4000:4000"
+      - "127.0.0.1:${API_PORT:-4000}:4000"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:4000/api/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
 
   web:
-    build: ./client
-    container_name: notes-web
+    build: ./frontend
     restart: unless-stopped
     depends_on:
       - api
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?Задайте DOMAIN в .env}
     ports:
-      - "8080:80"
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - web
 
 volumes:
   notes-db-data:
   notes-uploads:
+  caddy-data:
+  caddy-config:

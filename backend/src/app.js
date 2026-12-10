@@ -13,6 +13,20 @@ export function createApp() {
   const app = express();
 
   app.disable('x-powered-by');
+
+  // Netlify Functions: serverless-http отдаёт тело буфером, а express.json
+  // читает поток. Разбираем буфер сами и помечаем запрос прочитанным.
+  app.use((req, _res, next) => {
+    if (Buffer.isBuffer(req.body)) {
+      try {
+        req.body = JSON.parse(req.body.toString('utf8'));
+      } catch {
+        req.body = {};
+      }
+      req._body = true;
+    }
+    next();
+  });
   // за прокси (nginx/Caddy) нужен реальный протокол и хост для абсолютных ссылок на файлы
   app.set('trust proxy', true);
 

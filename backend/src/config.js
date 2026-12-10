@@ -3,7 +3,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // Корень каталога server/ (файл лежит в server/src/config.js).
-const serverRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// В бандле Netlify import.meta.url вырезается — тогда считаем от cwd.
+let moduleDir = process.cwd();
+try {
+  moduleDir = path.dirname(fileURLToPath(import.meta.url));
+} catch {
+  moduleDir = process.cwd();
+}
+const serverRoot = path.resolve(moduleDir, '..');
 const envPath = path.join(serverRoot, '.env');
 
 // Node 24 умеет читать .env без dotenv. Уже заданные переменные окружения

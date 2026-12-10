@@ -74,7 +74,7 @@ async function request(path, { method = 'GET', body, signal } = {}) {
   const timer = setTimeout(() => {
     timedOut = true;
     controller.abort();
-  }, 12000);
+  }, 30000);
   const abortFromCaller = () => controller.abort();
   if (signal?.aborted) controller.abort();
   else signal?.addEventListener('abort', abortFromCaller);
@@ -92,7 +92,7 @@ async function request(path, { method = 'GET', body, signal } = {}) {
     if (timedOut) {
       throw new ApiError(0, {
         code: 'TIMEOUT',
-        message: 'Сервер не ответил за 12 секунд. Проверьте подключение и попробуйте снова.',
+        message: 'Сервер не ответил за 30 секунд. Проверьте подключение и попробуйте снова.',
       });
     }
     if (error.name === 'AbortError') throw error;

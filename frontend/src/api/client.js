@@ -10,23 +10,32 @@ export function setUnauthorizedHandler(handler) {
   unauthorizedHandler = handler;
 }
 
+// Токен держим и в памяти: если браузер не даёт писать в localStorage
+// (приватный режим, «Блокировать все cookie», WebView), запросы всё равно уходят с Bearer,
+// и приложение не разлогинивает сразу после входа.
+let memoryToken = null;
+
 export function getToken() {
+  if (memoryToken) return memoryToken;
   try {
-    return window.localStorage.getItem(TOKEN_KEY);
+    memoryToken = window.localStorage.getItem(TOKEN_KEY);
   } catch {
-    return null;
+    memoryToken = null;
   }
+  return memoryToken;
 }
 
 export function setToken(token) {
+  memoryToken = token;
   try {
     window.localStorage.setItem(TOKEN_KEY, token);
   } catch {
-    /* приватный режим браузера — живём без сохранения токена */
+    /* хранилище недоступно — токен живёт до перезагрузки страницы */
   }
 }
 
 export function clearToken() {
+  memoryToken = null;
   try {
     window.localStorage.removeItem(TOKEN_KEY);
   } catch {

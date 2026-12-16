@@ -1,49 +1,30 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { api, clearToken, getToken, setToken, setUnauthorizedHandler } from '../api/client.js';
+import { api } from '../api/client.js';
 
 const AuthContext = createContext(null);
 
+// Вход без токенов: мок-API хранит в браузере идентификатор пользователя.
+// При загрузке страницы проверяем, что такая сессия ещё существует.
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  // loading — проверяем сохранённый токен; authenticated — пользователь известен; anonymous — нет.
   const [status, setStatus] = useState('loading');
   const navigate = useNavigate();
 
-  // Любой 401 в приложении = сессия невалидна: разлогиниваем и уводим на вход.
-  useEffect(() => {
-    setUnauthorizedHandler(() => {
-      setUser(null);
-      setStatus('anonymous');
-      navigate('/login', { replace: true });
-    });
-    return () => setUnauthorizedHandler(null);
-  }, [navigate]);
-
-  // Восстановление сессии по токену из localStorage.
   useEffect(() => {
     let cancelled = false;
-    const token = getToken();
-
-    if (!token) {
-      setStatus('anonymous');
-      return undefined;
-    }
-
-    (async () => {
-      try {
-        const data = await api.auth.me();
+    api.auth
+      .me()
+      .then((data) => {
         if (cancelled) return;
         setUser(data.user);
         setStatus('authenticated');
-      } catch (error) {
+      })
+      .catch(() => {
         if (cancelled) return;
         setUser(null);
         setStatus('anonymous');
-        if (error.status === 401) clearToken();
-      }
-    })();
-
+      });
     return () => {
       cancelled = true;
     };
@@ -51,7 +32,6 @@ export function AuthProvider({ children }) {
 
   const login = useCallback(async (email, password) => {
     const data = await api.auth.login(email, password);
-    setToken(data.token);
     setUser(data.user);
     setStatus('authenticated');
     return data.user;
@@ -59,14 +39,13 @@ export function AuthProvider({ children }) {
 
   const register = useCallback(async (name, email, password) => {
     const data = await api.auth.register(name, email, password);
-    setToken(data.token);
     setUser(data.user);
     setStatus('authenticated');
     return data.user;
   }, []);
 
   const logout = useCallback(() => {
-    clearToken();
+    api.auth.logout();
     setUser(null);
     setStatus('anonymous');
     navigate('/login', { replace: true });

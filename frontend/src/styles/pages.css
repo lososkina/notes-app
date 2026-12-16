@@ -178,6 +178,54 @@
   color: var(--color-accent-hover);
 }
 
+/* ---------- Демо-доступ на экране входа ---------- */
+.auth-demo {
+  margin-top: 20px;
+  padding: 14px 16px;
+  background: var(--color-bg);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-card);
+}
+
+.auth-demo__title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-tertiary);
+}
+
+.auth-demo__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.auth-demo__label {
+  flex: none;
+}
+
+.auth-demo code {
+  padding: 2px 6px;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 12px;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+}
+
+.auth-demo__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
 /* ---------- Редактор заметки ---------- */
 .breadcrumbs {
   display: flex;

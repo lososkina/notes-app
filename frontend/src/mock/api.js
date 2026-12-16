@@ -13,7 +13,7 @@ import {
   unauthorized,
   validationError,
 } from './errors.js';
-import { createSeedDatabase, DEMO_ACCOUNT } from './seed.js';
+import { createSeedDatabase, DEMO_ACCOUNTS } from './seed.js';
 import {
   NOTE_BODY_MAX,
   NOTE_TITLE_MAX,
@@ -26,7 +26,7 @@ import {
 
 const DB_KEY = 'notes.demo.db.v1';
 const SESSION_KEY = 'notes.demo.session.v1';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 const LATENCY = 140;
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -59,6 +59,20 @@ function loadDb() {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && parsed.version === DB_VERSION && Array.isArray(parsed.notes)) return parsed;
+      // Версия 2 — один аккаунт. Добавляем пустой, не теряя заметки и категории.
+      if (parsed && parsed.version === 2 && Array.isArray(parsed.notes) && Array.isArray(parsed.users)) {
+        const emptyAccount = DEMO_ACCOUNTS.find((item) => item.role === 'Пустой');
+        const fresh = createSeedDatabase();
+        const emptyUser = emptyAccount
+          ? fresh.users.find((item) => item.email === emptyAccount.email)
+          : null;
+        if (emptyUser && !parsed.users.some((item) => item.email === emptyUser.email)) {
+          parsed.users.push(emptyUser);
+        }
+        parsed.version = DB_VERSION;
+        saveDb(parsed);
+        return parsed;
+      }
     }
   } catch {
     // повреждённое или старое хранилище — начинаем с заложенного набора
@@ -601,14 +615,4 @@ export const api = {
   },
 };
 
-// Сброс к заложенному набору. Доступен и без входа: кнопка на экране входа.
-export async function resetDemoData() {
-  await wait();
-  const db = createSeedDatabase();
-  saveDb(db);
-  const demo = db.users.find((item) => item.email === DEMO_ACCOUNT.email);
-  writeSession(demo.id);
-  return serializeUser(demo);
-}
-
-export { ApiError, DEMO_ACCOUNT };
+export { ApiError, DEMO_ACCOUNTS };

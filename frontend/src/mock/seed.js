@@ -1,8 +1,10 @@
-// Заложенный набор данных. Копируется в localStorage при первом открытии
-// и после кнопки «Сбросить демо-данные».
+// Заложенный набор данных. Копируется в localStorage при первом открытии.
 import seed from './seed.json';
 
-export const DEMO_ACCOUNT = Object.freeze({ ...seed.demoAccount });
+export const DEMO_ACCOUNTS = Object.freeze([
+  Object.freeze({ role: 'Основной', ...seed.demoAccount }),
+  Object.freeze({ role: 'Пустой', ...seed.emptyAccount }),
+]);
 
 export function createSeedDatabase() {
   // JSON-копия, чтобы вызовы не меняли исходный объект из модуля.

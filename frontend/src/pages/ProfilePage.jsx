@@ -1,12 +1,11 @@
 import { useState } from 'react';
-import { api, resetDemoData } from '../api/client.js';
+import { api } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { getDisplayName } from '../utils/format.js';
 import { Avatar } from '../components/Avatar.jsx';
 import { PageHeader } from '../components/PageHeader.jsx';
 import { Icon } from '../components/Icon.jsx';
-import { ConfirmDialog } from '../components/ConfirmDialog.jsx';
 
 // Профиль: данные пользователя, смена пароля и выход.
 export function ProfilePage() {
@@ -16,8 +15,6 @@ export function ProfilePage() {
   const [newPassword, setNewPassword] = useState('');
   const [error, setError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
-  const [resetOpen, setResetOpen] = useState(false);
-  const [resetting, setResetting] = useState(false);
 
   const handlePassword = async (event) => {
     event.preventDefault();
@@ -41,20 +38,6 @@ export function ProfilePage() {
       );
     } finally {
       setSubmitting(false);
-    }
-  };
-
-  // Возвращает заложенный набор данных: удобно перед показом курсовой.
-  const handleReset = async () => {
-    setResetting(true);
-    try {
-      await resetDemoData();
-      toast.success('Демо-данные восстановлены');
-      window.location.assign(import.meta.env.BASE_URL || '/');
-    } catch (resetError) {
-      toast.error(resetError.message || 'Не удалось сбросить данные');
-      setResetting(false);
-      setResetOpen(false);
     }
   };
 
@@ -133,27 +116,11 @@ export function ProfilePage() {
       </section>
 
       <div className="profile-actions">
-        <button type="button" className="btn btn--ghost" onClick={() => setResetOpen(true)}>
-          Сбросить демо-данные
-        </button>
         <button type="button" className="btn btn--ghost-danger" onClick={logout}>
           <Icon name="logout" size={16} />
           Выйти из аккаунта
         </button>
       </div>
-
-      {resetOpen ? (
-        <ConfirmDialog
-          title="Сбросить демо-данные?"
-          message="Все заметки, категории и изменения вернутся к заложенному набору. Восстановить текущие данные не получится."
-          confirmLabel="Сбросить"
-          loading={resetting}
-          onConfirm={handleReset}
-          onClose={() => {
-            if (!resetting) setResetOpen(false);
-          }}
-        />
-      ) : null}
     </div>
   );
 }

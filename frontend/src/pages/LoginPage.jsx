@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
-import { DEMO_ACCOUNT, resetDemoData } from '../api/client.js';
+import { DEMO_ACCOUNTS } from '../api/client.js';
 import { Icon } from '../components/Icon.jsx';
 import { ErrorBanner } from '../components/ErrorBanner.jsx';
 import { validateEmail, validateName, validatePassword } from '../utils/validation.js';
@@ -47,7 +47,6 @@ export function LoginPage({ mode = 'login' }) {
   const [formError, setFormError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [demoBusy, setDemoBusy] = useState(false);
 
   const from = location.state?.from || '/';
 
@@ -98,22 +97,10 @@ export function LoginPage({ mode = 'login' }) {
     }
   };
 
-  const fillDemo = () => {
-    setValues({ name: '', email: DEMO_ACCOUNT.email, password: DEMO_ACCOUNT.password });
+  const fillDemo = (account) => {
+    setValues({ name: '', email: account.email, password: account.password });
     setErrors({});
     setFormError(null);
-  };
-
-  const handleResetDemo = async () => {
-    setDemoBusy(true);
-    try {
-      await resetDemoData();
-      fillDemo();
-    } catch (error) {
-      setFormError(error.message || 'Не удалось сбросить данные');
-    } finally {
-      setDemoBusy(false);
-    }
   };
 
   return (
@@ -246,27 +233,28 @@ export function LoginPage({ mode = 'login' }) {
           {!isRegister ? (
             <div className="auth-demo">
               <p className="auth-demo__title">Демо-доступ</p>
-              <p className="auth-demo__row">
-                <span className="auth-demo__label">Логин</span>
-                <code>{DEMO_ACCOUNT.email}</code>
-              </p>
-              <p className="auth-demo__row">
-                <span className="auth-demo__label">Пароль</span>
-                <code>{DEMO_ACCOUNT.password}</code>
-              </p>
-              <div className="auth-demo__actions">
-                <button type="button" className="btn btn--sm btn--ghost" onClick={fillDemo}>
-                  Подставить
-                </button>
-                <button
-                  type="button"
-                  className="btn btn--sm btn--ghost"
-                  onClick={handleResetDemo}
-                  disabled={demoBusy}
-                >
-                  {demoBusy ? 'Сброс…' : 'Сбросить данные'}
-                </button>
-              </div>
+              {DEMO_ACCOUNTS.map((account) => (
+                <div className="auth-demo__account" key={account.email}>
+                  <p className="auth-demo__name">{account.role} аккаунт</p>
+                  <p className="auth-demo__row">
+                    <span className="auth-demo__label">Логин</span>
+                    <code>{account.email}</code>
+                  </p>
+                  <p className="auth-demo__row">
+                    <span className="auth-demo__label">Пароль</span>
+                    <code>{account.password}</code>
+                  </p>
+                  <div className="auth-demo__actions">
+                    <button
+                      type="button"
+                      className="btn btn--sm btn--ghost"
+                      onClick={() => fillDemo(account)}
+                    >
+                      Подставить
+                    </button>
+                  </div>
+                </div>
+              ))}
             </div>
           ) : null}
 

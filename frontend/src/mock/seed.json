@@ -5,7 +5,7 @@
     "name": "Осокина О. С."
   },
   "database": {
-    "version": 2,
+    "version": 3,
     "users": [
       {
         "id": "1a2b3c4d-0001-4e5f-8a9b-000000000001",
@@ -13,6 +13,13 @@
         "password": "notes12345",
         "name": "Осокина О. С.",
         "createdAt": "2026-11-01T07:00:00.000Z"
+      },
+      {
+        "id": "2b3c4d5e-0002-4f6a-9b02-000000000002",
+        "email": "demo@stud.edu.ru",
+        "password": "demo12345",
+        "name": "Демо-аккаунт",
+        "createdAt": "2026-11-01T07:05:00.000Z"
       }
     ],
     "categories": [
@@ -272,5 +279,10 @@
         "updatedAt": "2026-11-08T19:20:00.000Z"
       }
     ]
+  },
+  "emptyAccount": {
+    "email": "demo@stud.edu.ru",
+    "password": "demo12345",
+    "name": "Демо-аккаунт"
   }
 }

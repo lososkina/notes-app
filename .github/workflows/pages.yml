@@ -1,10 +1,9 @@
-# Сборка клиента и публикация на GitHub Pages.
-# API и база остаются на своём сервере: адрес API передаётся в VITE_API_URL.
+# Сборка статического клиента и публикация на GitHub Pages.
+# Бэкенда и базы нет: все данные и «API» живут в браузере.
 #
-# Настройка один раз: Settings → Secrets and variables → Actions → Variables
-#   API_URL    = https://api.example.ru/api   (обязательно, HTTPS)
-#   PAGES_BASE = /notes-app/                  (необязательно; по умолчанию /<имя-репозитория>/)
-#                 при своём домене на Pages укажите "/"
+# Настройка один раз: Settings → Pages → Source = GitHub Actions.
+# Необязательная переменная PAGES_BASE нужна только для своего домена:
+#   PAGES_BASE = /notes-app/   (по умолчанию /<имя-репозитория>/)
 name: pages
 
 on:
@@ -33,24 +32,15 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
-      - name: Проверить, что адрес API задан
-        run: |
-          if [ -z "${{ vars.API_URL }}" ]; then
-            echo "Не задана переменная API_URL (Settings → Variables). Пример: https://api.example.ru/api"
-            exit 1
-          fi
-
       - name: Собрать клиент
         working-directory: frontend
-        env:
-          VITE_API_URL: ${{ vars.API_URL }}
         run: |
           BASE="${{ vars.PAGES_BASE }}"
           if [ -z "$BASE" ]; then BASE="/${GITHUB_REPOSITORY#*/}/"; fi
           echo "base=$BASE"
           npm ci
           VITE_BASE="$BASE" npm run build
-          # GitHub Pages не умеет SPA-роутинг: запасная страница 404 = тот же index.html,
+          # GitHub Pages не умеет SPA-роутинг: 404.html = копия index.html,
           # поэтому прямые ссылки вида /notes/new открываются, а не дают 404
           cp dist/index.html dist/404.html
           ls dist
